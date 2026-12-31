@@ -1,0 +1,9 @@
+{
+  "name": "bot-numeros",
+  "version": "1.0.0",
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.0",
+    "tesseract.js": "^5.0.0",
+    "pino": "^1.0.0"
+  }
+}
