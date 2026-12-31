@@ -19,7 +19,8 @@ async function start() {
   const { state, saveCreds } = await useMultiFileAuthState('sesion');
   console.log("4 - Sesion cargada, registrado:", state.creds.registered);
 
-  const sock = makeWASocket({ auth: state, logger: pino({ level: 'silent' }) });
+  const { version } = await fetchLatestBaileysVersion();
+const sock = makeWASocket({ version, auth: state, logger: pino({ level: 'silent' }) });
   sock.ev.on('creds.update', saveCreds);
 
   sock.ev.on('connection.update', (update) => {
