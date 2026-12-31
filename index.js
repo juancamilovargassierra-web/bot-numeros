@@ -23,11 +23,20 @@ async function start() {
 const sock = makeWASocket({ version, auth: state, logger: pino({ level: 'silent' }) });
   sock.ev.on('creds.update', saveCreds);
 
-  sock.ev.on('connection.update', (update) => {
-    console.log("5 - Update de conexion:", JSON.stringify(update));
+ sock.ev.on('connection.update', (update) => {
+    console.log("5 - Update de conexion:", update.connection);
     if (update.qr) qrActual = update.qr;
-    if (update.connection === 'open') console.log("¡BOT CONECTADO!");
+    if (update.connection === 'open') {
+      qrActual = "";
+      console.log("¡BOT CONECTADO!");
+    }
+    if (update.connection === 'close') {
+      const code = update.lastDisconnect?.error?.output?.statusCode;
+      console.log("Se cerro con codigo:", code, "reiniciando en 3 seg...");
+      if (code !== 401) { // 401 es que cerraste sesion a proposito
+        setTimeout(() => start(), 3000);
+      }
+    }
   });
-}
 start();
 console.log("6 - Funcion start llamada");
