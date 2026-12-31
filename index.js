@@ -59,7 +59,7 @@ async function start() {
       }
 
       const { data: { text } } = await Tesseract.recognize(buffer, 'spa');
-      const numeros = text.match(/\d[\d.,]*/g);
+      const numeros = text.match(/\d{9,}/g);
 
       await sock.sendMessage(msg.key.remoteJid, {
         text: numeros ? "Números encontrados:\n\n" + numeros.join('\n') : 'No encontré números en esa imagen.'
