@@ -1,6 +1,7 @@
 console.log("1 - Arrancando...");
 
-const { default: makeWASocket, useMultiFileAuthState, fetchLatestBaileysVersion } = require('@whiskeysockets/baileys');
+const { default: makeWASocket, useMultiFileAuthState, fetchLatestBaileysVersion, downloadContentFromMessage } = require('@whiskeysockets/baileys');
+const Tesseract = require('tesseract.js');
 const pino = require('pino');
 const express = require('express');
 const QRCode = require('qrcode');
@@ -10,10 +11,10 @@ const app = express();
 
 app.get('/', async (req, res) => {
   if (!qrActual) {
-    return res.send('<meta http-equiv="refresh" content="3">Esperando QR... se recarga sola');
+    return res.send('<meta http-equiv="refresh" content="3">Bot conectado o esperando QR...');
   }
   const img = await QRCode.toDataURL(qrActual);
-  res.send('<meta http-equiv="refresh" content="15"><h1>Escanea este QR rapido</h1><img src="' + img + '" style="width:300px"><p>Se actualiza solo cada 15 seg</p>');
+  res.send('<meta http-equiv="refresh" content="15"><h1>Escanea este QR rapido</h1><img src="' + img + '" style="width:300px">');
 });
 
 app.listen(process.env.PORT || 3000, () => console.log("2 - Servidor web listo"));
@@ -38,13 +39,35 @@ async function start() {
     }
     if (update.connection === 'close') {
       const code = update.lastDisconnect?.error?.output?.statusCode;
-      console.log("Se cerro con codigo:", code, "reiniciando en 3 seg...");
+      console.log("Se cerro con codigo:", code);
       if (code !== 401) {
         setTimeout(() => start(), 3000);
       }
     }
   });
+
+  sock.ev.on('messages.upsert', async ({ messages }) => {
+    const msg = messages[0];
+    if (!msg.message?.imageMessage) return;
+    console.log("Llego una imagen, leyendo numeros...");
+
+    try {
+      const stream = await downloadContentFromMessage(msg.message.imageMessage, 'image');
+      let buffer = Buffer.from([]);
+      for await (const chunk of stream) {
+        buffer = Buffer.concat([buffer, chunk]);
+      }
+
+      const { data: { text } } = await Tesseract.recognize(buffer, 'spa');
+      const numeros = text.match(/\d[\d.,]*/g);
+
+      await sock.sendMessage(msg.key.remoteJid, {
+        text: numeros ? "Números encontrados:\n\n" + numeros.join('\n') : 'No encontré números en esa imagen.'
+      });
+    } catch (e) {
+      console.log("Error leyendo imagen:", e.message);
+    }
+  });
 }
 
 start();
-console.log("6 - Funcion start llamada");
